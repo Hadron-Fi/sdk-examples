@@ -17,7 +17,7 @@
 #[path = "../setup.rs"]
 mod setup;
 
-use hadron_sdk::{
+use hadron_sdk_v2::{
     accounts::decode_fee_config,
     helpers::derive::get_fee_config_address,
     helpers::math::{from_q32, spread_bps_to_q32, to_q32},
@@ -125,6 +125,8 @@ fn main() {
         );
     }
 
+    let active_bid_slot = pool.curve_meta.active_price_bid_slot;
+
     let ops = vec![
         CurveUpdateOp {
             curve_type: CurveType::PriceBid,
@@ -134,6 +136,8 @@ fn main() {
             amount_in: bid_pts[0].amount_in,
             price_factor_q32: to_q32(1.0),
             params: [0; 4],
+            target_slot: active_bid_slot,
+            expected_x_in: bid_pts[0].amount_in,
         },
         CurveUpdateOp {
             curve_type: CurveType::PriceBid,
@@ -143,6 +147,8 @@ fn main() {
             amount_in: bid_pts[1].amount_in,
             price_factor_q32: to_q32(0.999),
             params: [0; 4],
+            target_slot: active_bid_slot,
+            expected_x_in: bid_pts[1].amount_in,
         },
         CurveUpdateOp {
             curve_type: CurveType::PriceBid,
@@ -152,10 +158,12 @@ fn main() {
             amount_in: bid_pts[2].amount_in,
             price_factor_q32: to_q32(0.998),
             params: [0; 4],
+            target_slot: active_bid_slot,
+            expected_x_in: bid_pts[2].amount_in,
         },
     ];
 
-    let ix = pool.submit_curve_updates(&authority.pubkey(), &ops);
+    let ix = pool.submit_curve_updates(&authority.pubkey(), 0, &ops);
     let sig = send_ix(&rpc, ix, &payer, &[&authority]);
     log_tx(
         &format!("Submit {} curve update ops (edit x{})", ops.len(), ops.len()),
@@ -173,7 +181,7 @@ fn main() {
             is_x: true,
             amount_in: 10_000_000,
             min_out: 0,
-            fee_recipient,
+            fee_recipient: Some(fee_recipient),
             expiration: None,
         },
     );
@@ -190,7 +198,7 @@ fn main() {
             is_x: false,
             amount_in: 100_000_000,
             min_out: 0,
-            fee_recipient,
+            fee_recipient: Some(fee_recipient),
             expiration: None,
         },
     );

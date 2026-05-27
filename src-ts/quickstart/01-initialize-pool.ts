@@ -19,7 +19,7 @@
  */
 import { Keypair } from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
-import { Hadron, toQ32, Interpolation, Side } from "@hadron-fi/sdk";
+import { Hadron, toQ32, Interpolation, Side } from "@hadron-fi/sdk-v2";
 import { TestHarness, logTx, logInfo, logHeader, logExplorer } from "../setup";
 import fs from "fs";
 import path from "path";
@@ -65,7 +65,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
   logHeader("Step 1 — Initialize pool");
   logInfo("Creating two token mints (X = base, Y = quote) with 6 decimals...", "");
   logInfo("Airdropping 0.01 SOL to the pool authority for tx fees...", "");
-  let sig = await h.sendIxs(instructions);
+  let sig = await h.sendIxs(instructions, [authority]);
   logTx("Initialize", sig);
   logInfo("Pool address:", poolAddress.toBase58());
   logExplorer("View on Solscan:", poolAddress.toBase58());
@@ -99,16 +99,16 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
       slot: 0,
       points: [
         { amountIn: 0n,               priceFactor: 1.0 },       // midprice
-        { amountIn: 100_000_000n,     priceFactor: 0.99933 },   // 100 X
-        { amountIn: 250_000_000n,     priceFactor: 0.99867 },   // 250 X
-        { amountIn: 500_000_000n,     priceFactor: 0.99794 },   // 500 X
-        { amountIn: 750_000_000n,     priceFactor: 0.99244 },   // 750 X   ← +50 bps kink
-        { amountIn: 1_000_000_000n,   priceFactor: 0.99206 },   // 1,000 X
-        { amountIn: 1_500_000_000n,   priceFactor: 0.99149 },   // 1,500 X
-        { amountIn: 2_000_000_000n,   priceFactor: 0.99106 },   // 2,000 X
-        { amountIn: 2_500_000_000n,   priceFactor: 0.99073 },   // 2,500 X
-        { amountIn: 3_000_000_000n,   priceFactor: 0.99045 },   // 3,000 X
-        { amountIn: 4_000_000_000n,   priceFactor: 0.99000 },   // 4,000 X  (-100 bps)
+        { amountIn: 100_000_000n,     priceFactor: 0.9 },   // 100 X
+        // { amountIn: 250_000_000n,     priceFactor: 0.99867 },   // 250 X
+        // { amountIn: 500_000_000n,     priceFactor: 0.99794 },   // 500 X
+        // { amountIn: 750_000_000n,     priceFactor: 0.99244 },   // 750 X   ← +50 bps kink
+        // { amountIn: 1_000_000_000n,   priceFactor: 0.99206 },   // 1,000 X
+        // { amountIn: 1_500_000_000n,   priceFactor: 0.99149 },   // 1,500 X
+        // { amountIn: 2_000_000_000n,   priceFactor: 0.99106 },   // 2,000 X
+        // { amountIn: 2_500_000_000n,   priceFactor: 0.99073 },   // 2,500 X
+        // { amountIn: 3_000_000_000n,   priceFactor: 0.99045 },   // 3,000 X
+        // { amountIn: 4_000_000_000n,   priceFactor: 0.99000 },   // 4,000 X  (-100 bps)
       ],
     }),
     [authority]
@@ -122,16 +122,16 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
       slot: 0,
       points: [
         { amountIn: 0n,                 priceFactor: 1.0 },       // midprice
-        { amountIn: 15_000_000_000n,    priceFactor: 0.99933 },   // 15k Y  ≈ 100 X-equiv
-        { amountIn: 37_500_000_000n,    priceFactor: 0.99867 },   // 37.5k  ≈ 250 X-equiv
-        { amountIn: 75_000_000_000n,    priceFactor: 0.99794 },   // 75k    ≈ 500 X-equiv
-        { amountIn: 112_500_000_000n,   priceFactor: 0.99244 },   // 112.5k ≈ 750 X  ← +50 bps kink
-        { amountIn: 150_000_000_000n,   priceFactor: 0.99206 },   // 150k   ≈ 1,000 X-equiv
-        { amountIn: 225_000_000_000n,   priceFactor: 0.99149 },   // 225k   ≈ 1,500 X-equiv
-        { amountIn: 300_000_000_000n,   priceFactor: 0.99106 },   // 300k   ≈ 2,000 X-equiv
-        { amountIn: 375_000_000_000n,   priceFactor: 0.99073 },   // 375k   ≈ 2,500 X-equiv
-        { amountIn: 450_000_000_000n,   priceFactor: 0.99045 },   // 450k   ≈ 3,000 X-equiv
-        { amountIn: 600_000_000_000n,   priceFactor: 0.99000 },   // 600k   ≈ 4,000 X-equiv (-100 bps)
+        { amountIn: 15_000_000_000n,    priceFactor: 0.9 },   // 15k Y  ≈ 100 X-equiv
+        // { amountIn: 37_500_000_000n,    priceFactor: 0.99867 },   // 37.5k  ≈ 250 X-equiv
+        // { amountIn: 75_000_000_000n,    priceFactor: 0.99794 },   // 75k    ≈ 500 X-equiv
+        // { amountIn: 112_500_000_000n,   priceFactor: 0.99244 },   // 112.5k ≈ 750 X  ← +50 bps kink
+        // { amountIn: 150_000_000_000n,   priceFactor: 0.99206 },   // 150k   ≈ 1,000 X-equiv
+        // { amountIn: 225_000_000_000n,   priceFactor: 0.99149 },   // 225k   ≈ 1,500 X-equiv
+        // { amountIn: 300_000_000_000n,   priceFactor: 0.99106 },   // 300k   ≈ 2,000 X-equiv
+        // { amountIn: 375_000_000_000n,   priceFactor: 0.99073 },   // 375k   ≈ 2,500 X-equiv
+        // { amountIn: 450_000_000_000n,   priceFactor: 0.99045 },   // 450k   ≈ 3,000 X-equiv
+        // { amountIn: 600_000_000_000n,   priceFactor: 0.99000 },   // 600k   ≈ 4,000 X-equiv (-100 bps)
       ],
     }),
     [authority]

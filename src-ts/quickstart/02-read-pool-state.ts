@@ -18,7 +18,7 @@ import {
   Interpolation,
   CurveXMode,
   type CurveSide,
-} from "@hadron-fi/sdk";
+} from "@hadron-fi/sdk-v2";
 import { TestHarness, logInfo, logHeader, logExplorer } from "../setup";
 import fs from "fs";
 import path from "path";

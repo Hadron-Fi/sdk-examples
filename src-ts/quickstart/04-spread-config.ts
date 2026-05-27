@@ -29,13 +29,15 @@
  *   npm run spread
  */
 import { Keypair, PublicKey } from "@solana/web3.js";
+import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import {
   decodeFeeConfig,
   decodeSpreadConfig,
   getFeeConfigAddress,
   getSpreadConfigAddress,
+  buildRemoveSpreadTriggers,
   type SpreadTriggerInput,
-} from "@hadron-fi/sdk";
+} from "@hadron-fi/sdk-v2";
 import { TestHarness, logTx, logInfo, logHeader } from "../setup";
 import fs from "fs";
 import path from "path";
@@ -173,12 +175,17 @@ function logTriggers(label: string, triggers: SpreadTriggerInput[]) {
   logInfo("Spread admin:", spreadAdmin.publicKey.toBase58());
   logInfo("Spread config PDA:", spreadConfigPda.toBase58());
 
-  // Clear any leftover triggers from previous runs
+  // Clear any leftover triggers from previous runs.
   const existing = await readSpreadConfig();
   if (existing && existing.numTriggers > 0) {
     logInfo("Clearing:", `${existing.numTriggers} leftover triggers from previous run`);
     await h.sendIx(
-      pool.updateSpreadConfig(spreadAdmin.publicKey, { triggers: [] }),
+      buildRemoveSpreadTriggers(spreadAdmin.publicKey, poolAddress, {
+        keys: existing.triggers.map((t) => ({
+          account: t.account,
+          programId: t.programId,
+        })),
+      }),
       [spreadAdmin]
     );
   }
@@ -216,8 +223,8 @@ function logTriggers(label: string, triggers: SpreadTriggerInput[]) {
     await pool.addSpreadTriggers(
       spreadAdmin.publicKey,
       [
-        { account: triggerAccount1, spreadBps: 30 }, // +30 bps
-        { account: triggerAccount2, spreadBps: 50 }, // +50 bps
+        { account: triggerAccount1, programId: TOKEN_PROGRAM_ID, spreadBps: 30 }, // +30 bps
+        { account: triggerAccount2, programId: TOKEN_PROGRAM_ID, spreadBps: 50 }, // +50 bps
       ]
     ),
     [spreadAdmin]
@@ -267,8 +274,8 @@ function logTriggers(label: string, triggers: SpreadTriggerInput[]) {
     await pool.addSpreadTriggers(
       spreadAdmin.publicKey,
       [
-        { account: triggerAccount3, spreadBps: 20 }, // new
-        { account: triggerAccount1, spreadBps: 40 }, // upsert 30→40
+        { account: triggerAccount3, programId: TOKEN_PROGRAM_ID, spreadBps: 20 }, // new
+        { account: triggerAccount1, programId: TOKEN_PROGRAM_ID, spreadBps: 40 }, // upsert 30→40
       ]
     ),
     [spreadAdmin]
@@ -316,19 +323,21 @@ function logTriggers(label: string, triggers: SpreadTriggerInput[]) {
   logTx("Swap 50 X → Y (trigger: +40 bps)", sig);
 
   // ------------------------------------------------------------------
-  // 8. Full replacement via pool.updateSpreadConfig()
-  //    Replaces all triggers with a single tighter value.
+  // 8. Tighten trigger via pool.updateSpreadConfig()
+  //    v2 NOTE: UpdateSpreadConfig is now upsert-only (no replacement).
+  //    Existing triggers update in place; new ones append. Empty arrays
+  //    are rejected — clearing requires RemoveSpreadTriggers (step 10).
   // ------------------------------------------------------------------
-  logHeader("8. Full replacement — tighten to 5 bps");
+  logHeader("8. Upsert trigger — tighten to 5 bps");
 
   sig = await h.sendIx(
     pool.updateSpreadConfig(
       spreadAdmin.publicKey,
-      { triggers: [{ account: triggerAccount1, spreadBps: 5 }] }
+      { triggers: [{ account: triggerAccount1, programId: TOKEN_PROGRAM_ID, spreadBps: 5 }] }
     ),
     [spreadAdmin]
   );
-  logTx("pool.updateSpreadConfig() — replace all → 1 at 5 bps", sig);
+  logTx("pool.updateSpreadConfig() — upsert trigger to 5 bps", sig);
 
   state = await readSpreadConfig();
   logInfo("On-chain triggers:", `${state!.numTriggers}`);
@@ -363,18 +372,22 @@ function logTriggers(label: string, triggers: SpreadTriggerInput[]) {
 
   // ------------------------------------------------------------------
   // 10. Clear all triggers — back to base spread
-  //     pool.updateSpreadConfig() with empty array removes everything.
   // ------------------------------------------------------------------
   logHeader("10. Clear all triggers");
 
-  sig = await h.sendIx(
-    pool.updateSpreadConfig(
-      spreadAdmin.publicKey,
-      { triggers: [] }
-    ),
-    [spreadAdmin]
-  );
-  logTx("pool.updateSpreadConfig() — clear all", sig);
+  const beforeClear = await readSpreadConfig();
+  if (beforeClear && beforeClear.numTriggers > 0) {
+    sig = await h.sendIx(
+      buildRemoveSpreadTriggers(spreadAdmin.publicKey, poolAddress, {
+        keys: beforeClear.triggers.map((t) => ({
+          account: t.account,
+          programId: t.programId,
+        })),
+      }),
+      [spreadAdmin]
+    );
+    logTx("buildRemoveSpreadTriggers() — clear all", sig);
+  }
 
   state = await readSpreadConfig();
   logInfo("On-chain triggers:", `${state!.numTriggers}`);

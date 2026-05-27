@@ -20,7 +20,7 @@
  * Run:
  *   npm run delta-staleness
  */
-import { Hadron } from "@hadron-fi/sdk";
+import { Hadron } from "@hadron-fi/sdk-v2";
 import { TestHarness, logTx, logInfo, logHeader } from "../setup";
 import fs from "fs";
 import path from "path";

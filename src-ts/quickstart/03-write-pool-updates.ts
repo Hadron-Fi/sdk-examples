@@ -30,7 +30,7 @@ import {
   type CurveUpdateOp,
   decodeFeeConfig,
   getFeeConfigAddress,
-} from "@hadron-fi/sdk";
+} from "@hadron-fi/sdk-v2";
 import { TestHarness, logTx, logInfo, logHeader } from "../setup";
 import fs from "fs";
 import path from "path";
@@ -176,6 +176,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
     logInfo(`  [${i}]`, `amountIn=${bidPts[i].amountIn} factor=${fromQ32(bidPts[i].priceFactorQ32).toFixed(6)}`);
   }
 
+  const activeBidSlot = pool.curveMeta.activePriceBidSlot;
+
+
+  
   const ops: CurveUpdateOp[] = [
     // Edit point 0 — shift origin factor to 0.999
     {
@@ -186,31 +190,37 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
       amountIn: bidPts[0].amountIn,
       priceFactorQ32: toQ32(0.999),
       params: new Uint8Array(4),
+      targetSlot: activeBidSlot,
+      expectedXIn: bidPts[0].amountIn,
     },
     // Edit point 1 — tighten factor to 0.9995
-    {
-      curveType: CurveType.PriceBid,
-      opKind: CurveUpdateOpKind.Edit,
-      pointIndex: 1,
-      interpolation: Interpolation.Linear,
-      amountIn: bidPts[1].amountIn,
-      priceFactorQ32: toQ32(0.9995),
-      params: new Uint8Array(4),
-    },
-    // Edit point 2 — tighten factor to 0.999
-    {
-      curveType: CurveType.PriceBid,
-      opKind: CurveUpdateOpKind.Edit,
-      pointIndex: 2,
-      interpolation: Interpolation.Linear,
-      amountIn: bidPts[2].amountIn,
-      priceFactorQ32: toQ32(0.999),
-      params: new Uint8Array(4),
-    },
+    // {
+    //   curveType: CurveType.PriceBid,
+    //   opKind: CurveUpdateOpKind.Edit,
+    //   pointIndex: 1,
+    //   interpolation: Interpolation.Linear,
+    //   amountIn: bidPts[1].amountIn,
+    //   priceFactorQ32: toQ32(0.9995),
+    //   params: new Uint8Array(4),
+    //   targetSlot: activeBidSlot,
+    //   expectedXIn: bidPts[1].amountIn,
+    // },
+    // // Edit point 2 — tighten factor to 0.999
+    // {
+    //   curveType: CurveType.PriceBid,
+    //   opKind: CurveUpdateOpKind.Edit,
+    //   pointIndex: 2,
+    //   interpolation: Interpolation.Linear,
+    //   amountIn: bidPts[2].amountIn,
+    //   priceFactorQ32: toQ32(0.999),
+    //   params: new Uint8Array(4),
+    //   targetSlot: activeBidSlot,
+    //   expectedXIn: bidPts[2].amountIn,
+    // },
   ];
 
   sig = await h.sendIx(
-    pool.submitCurveUpdates(authority.publicKey, ops),
+    pool.submitCurveUpdates(authority.publicKey, 0n, ops),
     [authority]
   );
   logTx(`Submit ${ops.length} curve update ops (edit x${ops.length})`, sig);
