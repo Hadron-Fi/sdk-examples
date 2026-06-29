@@ -14,7 +14,7 @@
 #[path = "../setup.rs"]
 mod setup;
 
-use hadron_sdk::{
+use hadron_sdk_v2::{
     helpers::math::from_q32,
     types::{CurveSide, CurveXMode, Interpolation},
     Hadron,

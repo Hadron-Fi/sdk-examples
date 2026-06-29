@@ -21,9 +21,10 @@
 #[path = "../setup.rs"]
 mod setup;
 
-use hadron_sdk::{
+use hadron_sdk_v2::{
     accounts::{decode_fee_config, decode_spread_config},
     helpers::derive::{get_fee_config_address, get_spread_config_address},
+    instructions::build_remove_spread_triggers,
     types::*,
     Hadron,
 };
@@ -107,16 +108,27 @@ fn main() {
     }
     log_info("Spread config PDA:", &spread_config_pda.to_string());
 
-    // Clear any leftover triggers
+    // Clear any leftover triggers.
     if let Some(existing) = read_spread_config(&rpc, &spread_config_pda) {
         if existing.num_triggers > 0 {
             log_info(
                 "Clearing:",
                 &format!("{} leftover triggers from previous run", existing.num_triggers),
             );
-            let ix = pool.update_spread_config(
+            let ix = build_remove_spread_triggers(
                 &authority.pubkey(),
-                &UpdateSpreadConfigParams { triggers: vec![] },
+                &pool_address,
+                &RemoveSpreadTriggersParams {
+                    keys: existing
+                        .triggers
+                        .iter()
+                        .map(|t| SpreadTriggerKey {
+                            account: t.account,
+                            program_id: t.program_id,
+                        })
+                        .collect(),
+                },
+                &program_id,
             );
             let _ = send_ix(&rpc, ix, &payer, &[&authority]);
         }
@@ -132,7 +144,7 @@ fn main() {
             is_x: true,
             amount_in: 10_000_000,
             min_out: 0,
-            fee_recipient,
+            fee_recipient: Some(fee_recipient),
             expiration: None,
         },
     );
@@ -151,8 +163,16 @@ fn main() {
         &authority.pubkey(),
         &UpdateSpreadConfigParams {
             triggers: vec![
-                SpreadTriggerInput { account: trigger1, spread_bps: 30, match_mode: 0 },
-                SpreadTriggerInput { account: trigger2, spread_bps: 50, match_mode: 0 },
+                SpreadTriggerInput {
+                    account: trigger1,
+                    program_id: spl_token::id(),
+                    spread_bps: 30,
+                },
+                SpreadTriggerInput {
+                    account: trigger2,
+                    program_id: spl_token::id(),
+                    spread_bps: 50,
+                },
             ],
         },
     );
@@ -174,7 +194,7 @@ fn main() {
             is_x: true,
             amount_in: 10_000_000,
             min_out: 0,
-            fee_recipient,
+            fee_recipient: Some(fee_recipient),
             expiration: None,
         },
     );
@@ -182,21 +202,24 @@ fn main() {
     log_tx("Swap 10 X → Y (triggers: +30/+50 bps)", &sig);
 
     // ------------------------------------------------------------------
-    // 5. Replace triggers — tighten to 5 bps
+    // 5. Tighten trigger via update_spread_config — upsert to 5 bps
+    //    v2 NOTE: UpdateSpreadConfig is now upsert-only (no replacement).
+    //    Existing triggers update in place; new ones append. Empty arrays
+    //    are rejected — clearing requires RemoveSpreadTriggers (step 7).
     // ------------------------------------------------------------------
-    log_header("5. Replace triggers — tighten to 5 bps");
+    log_header("5. Upsert trigger — tighten trigger1 to 5 bps");
     let ix = pool.update_spread_config(
         &authority.pubkey(),
         &UpdateSpreadConfigParams {
             triggers: vec![SpreadTriggerInput {
                 account: trigger1,
+                program_id: spl_token::id(),
                 spread_bps: 5,
-                match_mode: 0,
             }],
         },
     );
     let sig = send_ix(&rpc, ix, &payer, &[&authority]);
-    log_tx("updateSpreadConfig() — replace all → 1 at 5 bps", &sig);
+    log_tx("updateSpreadConfig() — upsert trigger1 to 5 bps", &sig);
 
     if let Some(state) = read_spread_config(&rpc, &spread_config_pda) {
         log_info("On-chain triggers:", &format!("{}", state.num_triggers));
@@ -213,7 +236,7 @@ fn main() {
             is_x: true,
             amount_in: 50_000_000,
             min_out: 0,
-            fee_recipient,
+            fee_recipient: Some(fee_recipient),
             expiration: None,
         },
     );
@@ -221,15 +244,30 @@ fn main() {
     log_tx("Swap 50 X → Y (trigger: +5 bps)", &sig);
 
     // ------------------------------------------------------------------
-    // 7. Clear all triggers
+    // 7. Clear all triggers — back to base spread
     // ------------------------------------------------------------------
     log_header("7. Clear all triggers");
-    let ix = pool.update_spread_config(
-        &authority.pubkey(),
-        &UpdateSpreadConfigParams { triggers: vec![] },
-    );
-    let sig = send_ix(&rpc, ix, &payer, &[&authority]);
-    log_tx("updateSpreadConfig() — clear all", &sig);
+    if let Some(before_clear) = read_spread_config(&rpc, &spread_config_pda) {
+        if before_clear.num_triggers > 0 {
+            let ix = build_remove_spread_triggers(
+                &authority.pubkey(),
+                &pool_address,
+                &RemoveSpreadTriggersParams {
+                    keys: before_clear
+                        .triggers
+                        .iter()
+                        .map(|t| SpreadTriggerKey {
+                            account: t.account,
+                            program_id: t.program_id,
+                        })
+                        .collect(),
+                },
+                &program_id,
+            );
+            let sig = send_ix(&rpc, ix, &payer, &[&authority]);
+            log_tx("build_remove_spread_triggers() — clear all", &sig);
+        }
+    }
 
     if let Some(state) = read_spread_config(&rpc, &spread_config_pda) {
         log_info("On-chain triggers:", &format!("{}", state.num_triggers));
@@ -246,7 +284,7 @@ fn main() {
             is_x: true,
             amount_in: 10_000_000,
             min_out: 0,
-            fee_recipient,
+            fee_recipient: Some(fee_recipient),
             expiration: None,
         },
     );

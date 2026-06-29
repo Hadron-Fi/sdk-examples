@@ -10,7 +10,7 @@ import {
   fromQ32,
   getFeeConfigAddress,
   decodeFeeConfig,
-} from "@hadron-fi/sdk";
+} from "@hadron-fi/sdk-v2";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";

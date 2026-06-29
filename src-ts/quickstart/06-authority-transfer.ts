@@ -16,7 +16,7 @@
  *   npm run authority
  */
 import { Keypair, PublicKey } from "@solana/web3.js";
-import { Hadron, toQ32, fromQ32 } from "@hadron-fi/sdk";
+import { Hadron, toQ32, fromQ32 } from "@hadron-fi/sdk-v2";
 import { TestHarness, logTx, logInfo, logHeader } from "../setup";
 import fs from "fs";
 import path from "path";
@@ -57,6 +57,19 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
   logInfo("Authority:", authority.publicKey.toBase58());
 
   const pool = await h.loadPool(poolAddress);
+
+  // This script transfers authority to a fresh in-memory keypair that isn't
+  // saved anywhere, so the saved authority key only works on the first run.
+  // If you've already run this script against this pool, generate a new pool
+  // first with `npm run init`.
+  if (!authority.publicKey.equals(pool.config.authority)) {
+    throw new Error(
+      `Saved authority ${authority.publicKey.toBase58()} no longer matches ` +
+      `on-chain Config.authority ${pool.config.authority.toBase58()}. ` +
+      `This pool's authority has already been transferred. ` +
+      `Run \`npm run init\` to create a fresh pool, then re-run \`npm run authority\`.`
+    );
+  }
 
   // ------------------------------------------------------------------
   // 1. Nominate a new authority
@@ -110,12 +123,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
   logInfo("Quoting bot:", quotingBot.publicKey.toBase58());
 
   sig = await h.sendIx(
-    poolAfterTransfer.setQuotingAuthority(newAuthority.publicKey, {
+    poolAfterTransfer.rotateQuotingAuthority(newAuthority.publicKey, {
       newQuotingAuthority: quotingBot.publicKey,
     }),
     [newAuthority]
   );
-  logTx("Set quoting authority", sig);
+  logTx("Rotate quoting authority", sig);
 
   // ------------------------------------------------------------------
   // 4. Verify the bot can update the midprice

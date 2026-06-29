@@ -36,7 +36,7 @@ import {
   decodeCurveMeta,
   derivePoolAddresses,
   HADRON_PROGRAM_ID,
-} from "@hadron-fi/sdk";
+} from "@hadron-fi/sdk-v2";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -152,6 +152,7 @@ function loadPoolFromSvm(svm: LiteSVM, poolAddress: PublicKey): Hadron {
     throw new Error(`Pool not found: ${poolAddress.toBase58()}`);
   const config = decodeConfig(new Uint8Array(configData.data));
   const addrs = derivePoolAddresses(
+    config.authority,
     config.seed,
     config.mintX,
     config.mintY,

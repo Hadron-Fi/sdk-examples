@@ -15,7 +15,7 @@
 #[path = "../setup.rs"]
 mod setup;
 
-use hadron_sdk::{
+use hadron_sdk_v2::{
     constants::HADRON_PROGRAM_ID,
     helpers::math::to_q32,
     types::*,
@@ -64,10 +64,12 @@ fn main() {
         mint_x: mint_x.pubkey(),
         mint_y: mint_y.pubkey(),
         authority: authority.pubkey(),
+        creator: None,
         initial_midprice_q32: to_q32(initial_midprice),
-        oracle_mode: None,
+        lp_self_rotate: false,
         max_prefab_slots: Some(3),
         max_curve_points: None,
+        combined_factor_max_q32: None,
         token_program_x: Some(spl_token::id()),
         token_program_y: Some(spl_token::id()),
     };
@@ -75,8 +77,8 @@ fn main() {
     let (instructions, pool_address, seed) =
         Hadron::initialize(&payer.pubkey(), &init_params, &program_id);
 
-    // The allocate instruction(s) and initialize go in one transaction
-    let sig = send_ixs(&rpc, &instructions, &payer, &[]);
+    // The allocate instruction(s) and initialize go in one transaction.
+    let sig = send_ixs(&rpc, &instructions, &payer, &[&authority]);
     log_tx("Initialize", &sig);
     log_info("Pool address:", &pool_address.to_string());
     log_info("Seed:", &seed.to_string());

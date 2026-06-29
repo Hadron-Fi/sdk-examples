@@ -14,7 +14,7 @@
 #[path = "../setup.rs"]
 mod setup;
 
-use hadron_sdk::{
+use hadron_sdk_v2::{
     helpers::math::{from_q32, to_q32},
     types::*,
     Hadron,
@@ -99,15 +99,14 @@ fn main() {
     log_header("Step 3 — Delegate quoting authority to a bot");
     log_info("Quoting bot:", &quoting_bot.pubkey().to_string());
 
-    let ix = pool.set_quoting_authority(
+    let ix = pool.rotate_quoting_authority(
         &new_authority.pubkey(),
-        &SetQuotingAuthorityParams {
+        &RotateQuotingAuthorityParams {
             new_quoting_authority: quoting_bot.pubkey(),
-            spread_config_pda: None,
         },
     );
     let sig = send_ix(&rpc, ix, &payer, &[&new_authority]);
-    log_tx("Set quoting authority", &sig);
+    log_tx("Rotate quoting authority", &sig);
 
     // ------------------------------------------------------------------
     // 4. Verify the bot can update the midprice

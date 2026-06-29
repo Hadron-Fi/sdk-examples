@@ -2,7 +2,7 @@
 name = "hadron-examples-rs"
 version = "0.1.0"
 edition = "2021"
-description = "Rust examples for the Hadron AMM SDK"
+description = "Rust examples for the v2 Hadron AMM SDK"
 
 [[bin]]
 name = "init"
@@ -29,11 +29,13 @@ name = "authority"
 path = "src-rs/quickstart/06-authority-transfer.rs"
 
 [dependencies]
-hadron-sdk = { version = "0.3", features = ["rpc"] }
-solana-sdk = "3"
+hadron-sdk-v2 = { version = "0.1.1", features = ["rpc"] }
+solana-sdk = "=3.0.0"
 solana-rpc-client = "3"
 solana-commitment-config = "3"
-solana-keypair = "3"
+# Pin solana-keypair to 3.1.0 — 3.1.2 has incompatible five8 types
+# (DecodeError no longer impls std::error::Error). Matches the v2 SDK.
+solana-keypair = "=3.1.0"
 solana-system-interface = { version = "3", features = ["bincode"] }
 solana-pubkey = "3"
 solana-instruction = "3"

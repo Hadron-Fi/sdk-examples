@@ -23,7 +23,7 @@
 #[path = "../setup.rs"]
 mod setup;
 
-use hadron_sdk::{types::*, Hadron};
+use hadron_sdk_v2::{types::*, Hadron};
 use setup::*;
 
 fn main() {

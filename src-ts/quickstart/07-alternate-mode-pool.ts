@@ -38,7 +38,7 @@ import {
   Interpolation,
   Side,
   CurveXMode,
-} from "@hadron-fi/sdk";
+} from "@hadron-fi/sdk-v2";
 import { TestHarness, logTx, logInfo, logHeader, logExplorer } from "../setup";
 import fs from "fs";
 import path from "path";
@@ -80,7 +80,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
   logHeader("Step 1 — Initialize pool (alt-mode demo)");
   logInfo("Creating X (base) and Y (quote) mints with 6 decimals...", "");
-  let sig = await h.sendIxs(instructions);
+  let sig = await h.sendIxs(instructions, [authority]);
   logTx("Initialize", sig);
   logInfo("Pool address:", poolAddress.toBase58());
   logExplorer("View on Solscan:", poolAddress.toBase58());
