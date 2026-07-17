@@ -13,6 +13,8 @@
     "authority": "tsx src-ts/quickstart/06-authority-transfer.ts",
     "depth-curves": "tsx src-ts/simulations/01-depth-curves.ts",
     "interp": "tsx src-ts/simulations/02-interpolation-comparison.ts",
+    "integrated": "tsx src-ts/simulations/03-integrated-risk-curve.ts",
+    "fetch-cache": "tsx src-ts/simulations/fetch-sim-cache.ts",
     "docker:build": "docker build -t hadron-examples .",
     "docker:depth-curves": "docker run --rm --env-file .env -v \"$(pwd)/output:/app/output\" hadron-examples npm run depth-curves",
     "docker:interp": "docker run --rm --env-file .env -v \"$(pwd)/output:/app/output\" hadron-examples npm run interp"

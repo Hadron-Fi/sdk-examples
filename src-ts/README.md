@@ -40,8 +40,27 @@ npm run interp        Compare 5 interpolation modes on the same control points
 |---|------|-------------|
 | 01 | [Depth Curves](simulations/01-depth-curves.ts) | Recreates the pool in LiteSVM at multiple inventory levels and generates an interactive depth chart. |
 | 02 | [Interpolation Comparison](simulations/02-interpolation-comparison.ts) | Compares Step, Linear, Hyperbolic, Quadratic, and Cubic interpolation on the same control points. |
+| 03 | [Integrated Risk Curve](simulations/03-integrated-risk-curve.ts) | Builds a pool whose depth comes entirely from an **integrated** risk curve (flat price curves), then plots execution offset (bps from mid) vs clip size. |
 
-Simulations auto-fetch pool and fee config from devnet on first run, caching to `output/sim-cache.json`. Delete the cache to force a refresh.
+Simulations 01–02 auto-fetch pool and fee config from devnet on first run, caching to `output/sim-cache.json`. Delete the cache to force a refresh.
+
+### Integrated risk curve — real quotes over RPC
+
+Unlike 01–02, this one runs on **devnet**: it creates a pool with flat price curves + a linear [`RiskMode.Integrated`](https://app.notion.com/p/Integrated-Mode-Explained-31ff12b5f59080bdb905eca28293b5c9) risk curve, deposits liquidity, then quotes a sweep of clip sizes with `simulateTransaction` (each marker is a real on-chain quote, nothing committed).
+
+```
+NETWORK=devnet WALLET=./wallet.json RPC_URL=https://api.devnet.solana.com npm run integrated
+                         ↳ output/integrated-risk-curve.html
+```
+
+Because Integrated mode requires an absolute (`Alternate`) x-axis, the risk curve keys on the **receiving-side vault**: the bid on `vault_x` (base), the ask on `vault_y` (quote). Depth (bps per $ of clip) then falls straight out of the integral of that curve over the trade.
+
+The depth sim can replay the same pool locally (full depth × inventory sweep):
+
+```
+POOL_ADDRESS=<pool> npm run fetch-cache   # snapshot curves/spread/vaults from devnet
+npm run depth-curves                      # → output/depth-curves.html
+```
 
 ## Docker
 
